@@ -1,8 +1,6 @@
-import { SampleProvider } from "./sample.provider";
+import { AppConfig } from "../config";
+import { GroqProvider } from "./groq.provider";
 import { RecipeProvider } from "./types";
 
-import { GroqProvider } from "./groq.provider";
-
-export const resolveProvider = (): RecipeProvider => {
-  return new GroqProvider(process.env.GROQ_API_KEY);
-};
+export const resolveProvider = (config: AppConfig): RecipeProvider =>
+  new GroqProvider({ apiKey: config.groqApiKey, model: config.groqModel });

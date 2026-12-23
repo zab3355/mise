@@ -24,10 +24,8 @@ async function requestRecipe(
   }
 
   if (!response.ok) {
-    const message =
-      typeof (json as any)?.error === "string"
-        ? (json as any).error
-        : `Request failed (${response.status})`;
+    const error = (json as { error?: unknown } | null)?.error;
+    const message = typeof error === "string" ? error : `Request failed (${response.status})`;
     throw new Error(message);
   }
 

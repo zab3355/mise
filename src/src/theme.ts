@@ -1,4 +1,4 @@
-import { createTheme } from "@mui/material/styles";
+import { createTheme, type Shadows } from "@mui/material/styles";
 
 export const theme = createTheme({
   palette: {
@@ -56,7 +56,7 @@ export const theme = createTheme({
     "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)",
     "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
     ...Array(18).fill("none")
-  ] as any,
+  ] as Shadows,
   transitions: {
     duration: {
       shortest: 150,

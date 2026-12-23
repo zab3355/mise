@@ -21,8 +21,6 @@ export const InstructionStepSchema = z.object({
 
 export type InstructionStep = z.infer<typeof InstructionStepSchema>;
 
-
-
 export const RecipeSchema = z.object({
   name: z.string().min(1),
   description: z.string().min(1),
@@ -42,17 +40,15 @@ export const RecipeSchema = z.object({
   })
 });
 
-
 export const RecipeRequestSchema = z.object({
-  name: z.string().trim().min(1, "Recipe name is required"),
-  servings: z.number().min(1).optional()
+  name: z.string().trim().min(1, "Recipe name is required").max(100, "Recipe name is too long"),
+  servings: z.number().min(1).max(100).optional()
 });
 
 export type Recipe = z.infer<typeof RecipeSchema>;
 export type RecipeRequest = z.infer<typeof RecipeRequestSchema>;
 export type RecipeDifficulty = Recipe["difficulty"];
 export type RecipeVariantKey = keyof Recipe["variants"];
-
 
 const SERVING_PRECISION = 2;
 
