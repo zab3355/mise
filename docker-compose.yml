@@ -1,6 +1,7 @@
 services:
   api:
     image: ghcr.io/zab3355/mise-api:latest
+    restart: unless-stopped
     env_file:
       - ./server/.env
     ports:
@@ -13,6 +14,7 @@ services:
 
   web:
     image: ghcr.io/zab3355/mise-web:latest
+    restart: unless-stopped
     depends_on:
       api:
         condition: service_healthy

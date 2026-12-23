@@ -7,7 +7,7 @@ import { createUnsplashImageSearch } from "./services/imageSearch";
 const config = loadConfig();
 const app = createApp({
   config,
-  provider: resolveProvider(),
+  provider: resolveProvider(config),
   imageSearch: config.unsplashAccessKey ? createUnsplashImageSearch(config.unsplashAccessKey) : undefined
 });
 

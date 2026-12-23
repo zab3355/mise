@@ -3,9 +3,24 @@ import { Recipe, RecipeRequest, RecipeSchema } from "../recipe.schema";
 import { stripJsonFence, extractJsonBlock, normalizeNullsToUndefined } from "../util/json";
 import { UserFacingError } from "../errors";
 import { RecipeProvider } from "./types";
+import { RECIPE_RESPONSE_JSON_SCHEMA } from "./recipe.json-schema";
 
-const MODEL = process.env.GROQ_MODEL || "llama-3.1-8b-instant";
+export const DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b";
 const API_URL = "https://api.groq.com/openai/v1/chat/completions";
+const REQUEST_TIMEOUT_MS = 60_000;
+const MAX_COMPLETION_TOKENS = 4096;
+const ATTEMPTS = 2;
+
+const SYSTEM_PROMPT = [
+  "You are a chef. Decide whether the request is for a food or drink recipe.",
+  "If not, set isRecipe=false, explain why in reason, and set recipe to null.",
+  "If it is, set isRecipe=true, give a one-sentence reason, and fill in the recipe.",
+  "Ingredient quantities are for ONE serving so they can be scaled; set servings to 1.",
+  "variants.base is the standard recipe. Also give a vegan variant unless base is already vegan,",
+  "a glutenFree variant unless base is already gluten-free, and a meat variant only when base is vegetarian.",
+  "Use null for a variant you skip. Each variant lists its complete ingredient list.",
+  "Instructions are short imperative steps numbered from 1."
+].join(" ");
 
 const CombinedSchema = z.object({
   isRecipe: z.boolean(),
@@ -13,141 +28,124 @@ const CombinedSchema = z.object({
   recipe: z.unknown().optional()
 });
 
+const CompletionSchema = z.object({
+  choices: z
+    .array(
+      z.object({
+        message: z.object({ content: z.string().nullable().optional() }),
+        finish_reason: z.string().nullable().optional()
+      })
+    )
+    .min(1)
+});
+
+type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
+
+export type GroqProviderOptions = {
+  apiKey?: string;
+  model?: string;
+  fetchImpl?: typeof fetch;
+};
+
+// A reply worth asking for again: malformed JSON, or a generation Groq rejected against the schema.
+class RetryableModelOutputError extends Error {}
+
 export class GroqProvider implements RecipeProvider {
   name = "groq";
-  private apiKey: string;
+  private readonly apiKey: string;
+  private readonly model: string;
+  private readonly fetchImpl: typeof fetch;
 
-  constructor(apiKey?: string) {
+  constructor({ apiKey, model, fetchImpl = fetch }: GroqProviderOptions) {
     if (!apiKey) throw new Error("GROQ_API_KEY is required");
     this.apiKey = apiKey;
+    this.model = model || DEFAULT_GROQ_MODEL;
+    this.fetchImpl = fetchImpl;
   }
 
   async generateRecipe(request: RecipeRequest): Promise<Recipe> {
-    const system = `
-You are a chef system that ONLY returns a single JSON object.
-Return JSON with:
-{
-  "isRecipe": boolean,
-  "reason": string,
-  "recipe": {
-    "name": string,
-    "description": string,
-    "cookTimeMinutes": number,
-    "difficulty": "Easy" | "Medium" | "Hard",
-    "servings": number,
-    "variants": {
-      "base": { "ingredients": [ { "name": string, "quantity": number, "unit": string } ] },
-      "meat"?: { "ingredients": [...] },
-      "vegan"?: { "ingredients": [...] },
-      "glutenFree"?: { "ingredients": [...] }
-    },
-    "instructions": [ { "step": number, "text": string } ],
-    "image": { "alt": string, "prompt": string }
-  }
-}
-
-If the request is NOT food/recipe-related, set isRecipe=false and explain in reason. If it is a recipe, set isRecipe=true and include the full recipe object. Quantities must be per-serving so they can be scaled. Return ONLY JSON, no prose.
-    `.trim();
-
-    const messages = [
-      { role: "system", content: system },
-      { role: "user", content: `Recipe: ${request.name}. Return JSON only.` }
+    const messages: ChatMessage[] = [
+      { role: "system", content: SYSTEM_PROMPT },
+      { role: "user", content: `Recipe: ${request.name}` }
     ];
 
-    let combined: z.infer<typeof CombinedSchema> | null = null;
-    let lastError: Error | null = null;
-    let lastRawContent: string | null = null;
+    const combined = await this.requestCombined(messages);
 
-
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        const content = await this.chat(messages, { temperature: 0.1, max_tokens: 800 });
-        lastRawContent = content;
-        const jsonBlock = extractJsonBlock(stripJsonFence(content).trim());
-
-        if (!jsonBlock) {
-          throw new Error("No JSON found in model output");
-        }
-
-        const normalized = normalizeNullsToUndefined(JSON.parse(jsonBlock));
-        combined = CombinedSchema.parse(normalized);
-        break;
-      } catch (error) {
-        lastError = error instanceof Error ? error : new Error("Unknown parse error");
-
-        if (attempt === 0 && lastRawContent) {
-          messages.push({
-            role: "user",
-            content: `Invalid JSON response. Please return ONLY valid JSON without null values. Previous output:\n\n${lastRawContent}`
-          });
-        }
-      }
-    }
-
-    if (!combined) {
-      throw new Error(`Groq returned invalid JSON. ${lastError?.message ?? "Unknown parse error"}`);
-    }
-
-    const reason = combined.reason?.trim() ? combined.reason.trim() : "No reason provided.";
+    const reason = combined.reason?.trim() || "No reason provided.";
     if (!combined.isRecipe) {
       throw new UserFacingError(`Only food or recipe requests are supported. ${reason}`);
     }
-
     if (!combined.recipe || typeof combined.recipe !== "object") {
       throw new UserFacingError("Recipe generation failed. Try a different prompt.");
     }
-    const cleanedRecipe: any = { ...combined.recipe };
-    if ('servingsSupported' in cleanedRecipe) {
-      delete cleanedRecipe.servingsSupported;
-    }
-    if (!cleanedRecipe.variants || typeof cleanedRecipe.variants !== 'object') {
-      throw new Error("Recipe is missing variants");
-    }
-    if (!cleanedRecipe.variants.base || typeof cleanedRecipe.variants.base !== 'object' || !Array.isArray(cleanedRecipe.variants.base.ingredients)) {
-      throw new Error("Recipe is missing a valid 'base' variant");
-    }
-    return RecipeSchema.parse(normalizeNullsToUndefined(cleanedRecipe));
+
+    const { servingsSupported: _ignored, ...recipe } = combined.recipe as Record<string, unknown>;
+    return RecipeSchema.parse(normalizeNullsToUndefined(recipe));
   }
 
-  private async chat(
-    messages: Array<{ role: string; content: string }>,
-    options?: { temperature?: number; max_tokens?: number }
-  ): Promise<string> {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 60000);
-    try {
-      const body = {
-        model: MODEL,
-        messages,
-        temperature: options?.temperature ?? 0.1,
-        max_tokens: options?.max_tokens ?? 800,
-        response_format: { type: "text" }
-      };
-
-      const response = await fetch(API_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${this.apiKey}`
-        },
-        body: JSON.stringify(body),
-        signal: controller.signal
-      });
-      clearTimeout(timeout);
-
-      if (!response.ok) {
-        const msg = await response.text();
-        throw new Error(`Groq API error (${response.status}): ${msg}`);
+  // Retries once when the model output is malformed or rejected by the schema; other errors fail fast.
+  private async requestCombined(messages: ChatMessage[]): Promise<z.infer<typeof CombinedSchema>> {
+    let lastError: Error | undefined;
+    for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+      try {
+        return parseCombined(await this.chat(messages));
+      } catch (error) {
+        if (!(error instanceof RetryableModelOutputError)) throw error;
+        lastError = error;
       }
-
-      const data: any = await response.json();
-      return data.choices?.[0]?.message?.content ?? "{}";
-    } catch (error) {
-      clearTimeout(timeout);
-      const message = error instanceof Error ? error.message : "Unknown network error";
-      throw new Error(
-        `Groq API request failed. Check GROQ_API_KEY and network connectivity. ${message}`
-      );
     }
+    throw new Error(`Groq returned an invalid recipe: ${lastError?.message ?? "unknown error"}`);
+  }
+
+  private async chat(messages: ChatMessage[]): Promise<string> {
+    const response = await this.fetchImpl(API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${this.apiKey}`
+      },
+      body: JSON.stringify({
+        model: this.model,
+        messages,
+        temperature: 0.1,
+        max_completion_tokens: MAX_COMPLETION_TOKENS,
+        reasoning_effort: "low",
+        response_format: {
+          type: "json_schema",
+          json_schema: { name: "recipe_response", strict: true, schema: RECIPE_RESPONSE_JSON_SCHEMA }
+        }
+      }),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+    });
+
+    if (response.status === 429) {
+      throw new UserFacingError("The recipe service is busy. Please try again in a minute.", 503);
+    }
+    if (!response.ok) {
+      const detail = (await response.text()).slice(0, 500);
+      if (response.status === 400 && detail.includes("json_validate_failed")) {
+        throw new RetryableModelOutputError("Generation did not match the schema");
+      }
+      throw new Error(`Groq API error (${response.status}) for model ${this.model}: ${detail}`);
+    }
+
+    const completion = CompletionSchema.parse(await response.json());
+    const [choice] = completion.choices;
+    if (choice.finish_reason === "length") {
+      throw new Error(`Groq reply was truncated at ${MAX_COMPLETION_TOKENS} tokens`);
+    }
+    return choice.message.content ?? "";
   }
 }
+
+const parseCombined = (content: string) => {
+  const jsonBlock = extractJsonBlock(stripJsonFence(content));
+  if (!jsonBlock) {
+    throw new RetryableModelOutputError("No JSON found in model output");
+  }
+  try {
+    return CombinedSchema.parse(normalizeNullsToUndefined(JSON.parse(jsonBlock)));
+  } catch (error) {
+    throw new RetryableModelOutputError(error instanceof Error ? error.message : String(error));
+  }
+};
