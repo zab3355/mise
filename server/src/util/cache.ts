@@ -6,7 +6,6 @@ export type CacheEntry<T> = {
 export class TTLCache<T> {
   private store = new Map<string, CacheEntry<T>>();
 
-  // SECURITY: cap entries so unique requests can't grow memory without bound.
   constructor(private readonly defaultTtlMs: number, private readonly maxEntries = 1000) {}
 
   get(key: string): T | undefined {

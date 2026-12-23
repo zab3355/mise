@@ -14,11 +14,8 @@ const provider = resolveProvider();
 const cache = new TTLCache<Recipe>(ONE_DAY_MS);
 
 app.disable("x-powered-by");
-// SECURITY: requests arrive via host nginx -> web nginx -> api, so trust two
-// proxy hops to get the real client IP for rate limiting.
 app.set("trust proxy", 2);
 
-// SECURITY: only the mise front-end may call this API from a browser.
 const allowedOrigins = (process.env.CORS_ORIGINS || "https://mise.zabrown.com,http://localhost:5173,http://localhost:4173")
   .split(",")
   .map((o) => o.trim())
@@ -26,8 +23,6 @@ const allowedOrigins = (process.env.CORS_ORIGINS || "https://mise.zabrown.com,ht
 app.use(cors({ origin: (origin, cb) => cb(null, !origin || allowedOrigins.includes(origin)) }));
 app.use(express.json({ limit: "16kb" }));
 
-// SECURITY: every /api call spends paid LLM / Unsplash quota. Throttle per IP
-// (fixed window, in memory) so the endpoints can't be scripted into a bill.
 const RATE_WINDOW_MS = 60_000;
 const RATE_MAX = Number(process.env.RATE_LIMIT_PER_MINUTE || 20);
 const hits = new Map<string, { start: number; count: number }>();
@@ -48,8 +43,6 @@ app.use("/api", (req, res, next) => {
   return next();
 });
 
-// Errors whose text is safe (and useful) to show end users. Anything else —
-// e.g. upstream Groq API errors — is logged server-side and replaced.
 const PUBLIC_ERROR_PREFIXES = ["Only food or recipe requests", "Recipe generation failed", "Recipe is missing"];
 const publicErrorMessage = (error: unknown) => {
   const message = error instanceof Error ? error.message : "";
@@ -84,7 +77,6 @@ app.post("/api/recipe", async (req, res) => {
   }
 });
 
-
 const UNSPLASH_ACCESS_KEY = process.env.UNSPLASH_ACCESS_KEY;
 const imageCache = new Map<string, string>();
 const IMAGE_CACHE_MAX = 1000;
@@ -92,7 +84,6 @@ const IMAGE_CACHE_MAX = 1000;
 app.post("/api/image", async (req, res) => {
   try {
     const prompt = req.body?.prompt;
-    // SECURITY: must be a short string (was any JSON value, unbounded).
     if (typeof prompt !== "string" || !prompt.trim()) return res.status(400).json({ error: "Missing prompt" });
     if (prompt.length > 200) return res.status(400).json({ error: "Prompt too long" });
 
@@ -113,7 +104,6 @@ app.post("/api/image", async (req, res) => {
     const imageUrl = data?.results?.[0]?.urls?.regular || null;
 
     if (imageUrl) {
-      // SECURITY: bound memory — evict the oldest entry once full.
       if (imageCache.size >= IMAGE_CACHE_MAX) {
         const oldest = imageCache.keys().next().value;
         if (oldest !== undefined) imageCache.delete(oldest);
