@@ -1,6 +1,5 @@
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Chip from "@mui/material/Chip";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import SearchIcon from "@mui/icons-material/Search";
@@ -10,10 +9,9 @@ interface SearchBarProps {
   onChange: (value: string) => void;
   onSubmit: () => void;
   loading?: boolean;
-  examples?: string[];
 }
 
-export const SearchBar = ({ value, onChange, onSubmit, loading, examples = [] }: SearchBarProps) => (
+export const SearchBar = ({ value, onChange, onSubmit, loading }: SearchBarProps) => (
   <Stack spacing={2}>
     <Box display="flex" gap={1.5}>
       <TextField
@@ -58,27 +56,5 @@ export const SearchBar = ({ value, onChange, onSubmit, loading, examples = [] }:
         {loading ? "Generating..." : "Cook"}
       </Button>
     </Box>
-
-    {examples.length > 0 && (
-      <Stack direction="row" spacing={1} flexWrap="wrap" gap={1}>
-        {examples.map((example) => (
-          <Chip
-            key={example}
-            label={example}
-            onClick={() => onChange(example)}
-            variant="outlined"
-            clickable
-            sx={{
-              transition: "all 0.2s ease-in-out",
-              "&:hover": {
-                borderColor: "primary.main",
-                bgcolor: "primary.50",
-                transform: "translateY(-2px)",
-              }
-            }}
-          />
-        ))}
-      </Stack>
-    )}
   </Stack>
 );

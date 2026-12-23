@@ -1,8 +1,7 @@
-import { useCallback, useMemo, useState, useEffect } from "react";
+import { useMemo, useRef, useState } from "react";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import LinearProgress from "@mui/material/LinearProgress";
-import Snackbar from "@mui/material/Snackbar";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { ThemeProvider } from "@mui/material/styles";
@@ -21,6 +20,7 @@ import { CardWrapper } from "./components/CardWrapper";
 import { Footer } from "./components/Footer";
 import { AppShell } from "./components/AppShell";
 import { ImageCard } from "./components/ImageCard";
+import { scaleIngredients } from "./lib/quantity";
 import { theme } from "./theme";
 import { EXAMPLES } from "./constants/examples";
 import type { Recipe, VariantKey } from "./types/recipe";
@@ -28,67 +28,58 @@ import type { Recipe, VariantKey } from "./types/recipe";
 import "./App.css";
 
 const ALL_VARIANTS: VariantKey[] = ["base", "meat", "vegan", "glutenFree"];
+const DEFAULT_SERVINGS = 4;
 
 function App() {
-  // Modern React: useReducer for form state
-  const [form, setForm] = useState({ name: "", servings: 4 });
+  const [query, setQuery] = useState("");
+  const [servings, setServings] = useState(DEFAULT_SERVINGS);
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [variant, setVariant] = useState<VariantKey>("base");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [provider, setProvider] = useState<string | undefined>();
-  const [snackOpen, setSnackOpen] = useState(false);
+  const latestRequest = useRef(0);
 
-  // Variants logic
-  const availableVariants = useMemo<VariantKey[]>(() => {
-    if (!recipe || !recipe.variants) return ["base"];
-    const keys = ALL_VARIANTS.filter((key) => Boolean(recipe.variants[key]));
-    return keys.length > 0 ? keys : ["base"];
-  }, [recipe]);
+  const availableVariants = useMemo<VariantKey[]>(
+    () => (recipe ? ALL_VARIANTS.filter((key) => Boolean(recipe.variants[key])) : ["base"]),
+    [recipe],
+  );
+  const activeVariant = availableVariants.includes(variant) ? variant : "base";
 
-  const safeVariant = useMemo<VariantKey>(() => {
-    if (!availableVariants.includes(variant)) {
-      return availableVariants[0];
-    }
-    return variant;
-  }, [variant, availableVariants]);
+  const ingredients = useMemo(() => {
+    if (!recipe) return [];
+    const list = recipe.variants[activeVariant]?.ingredients ?? recipe.variants.base.ingredients;
+    return scaleIngredients(list, recipe.servings ?? 1, servings);
+  }, [recipe, activeVariant, servings]);
 
-  // Load recipe from API
-  const loadRecipe = useCallback(async () => {
-    const { name, servings } = form;
-    if (typeof name !== "string" || !name.trim()) {
-      setError("Please enter a valid recipe name.");
+  const loadRecipe = async (name: string) => {
+    const dish = name.trim();
+    if (!dish) {
+      setError("Please enter a dish to cook.");
       return;
     }
-    if (typeof servings !== "number" || servings < 1) {
-      setError("Please select a valid servings count.");
-      return;
-    }
+
+    const requestId = ++latestRequest.current;
     setLoading(true);
     setError(null);
     try {
-      const response = await fetchRecipe(name.trim(), servings);
+      const response = await fetchRecipe(dish, servings);
+      if (requestId !== latestRequest.current) return;
       setRecipe(response.data);
       setProvider(response.meta?.provider);
       setVariant("base");
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Unable to generate recipe";
-      setError(message);
+      if (requestId !== latestRequest.current) return;
+      setError(err instanceof Error ? err.message : "Unable to generate recipe");
     } finally {
-      setLoading(false);
+      if (requestId === latestRequest.current) setLoading(false);
     }
-  }, [form]);
+  };
 
-  useEffect(() => {
-    if (recipe && form.name.trim()) {
-      loadRecipe();
-    }
-  }, [form.servings]);
-
-  // Handlers
-  const handleNameChange = (value: string) => setForm(f => ({ ...f, name: value }));
-  const handleServingsChange = (value: number) => setForm(f => ({ ...f, servings: value }));
-  const handleExample = (example: string) => setForm(f => ({ ...f, name: example }));
+  const handleExample = (example: string) => {
+    setQuery(example);
+    void loadRecipe(example);
+  };
 
   return (
     <ThemeProvider theme={theme}>
@@ -103,7 +94,7 @@ function App() {
                   mise.
                 </Typography>
                 <Typography variant="h4">
-                  From prompt to on your plate, insert your dream dish here.
+                  From prompt to plate: name your dream dish.
                 </Typography>
                 <Typography variant="body1" color="text.secondary">
                   Type any dish, pick servings, and flip between variants.
@@ -111,11 +102,10 @@ function App() {
               </Box>
 
               <SearchBar
-                value={form.name}
-                onChange={handleNameChange}
-                onSubmit={loadRecipe}
+                value={query}
+                onChange={setQuery}
+                onSubmit={() => void loadRecipe(query)}
                 loading={loading}
-                examples={EXAMPLES}
               />
 
               {loading && <LinearProgress />}
@@ -129,50 +119,26 @@ function App() {
           )}
 
           {!recipe && !loading && !error && (
-            <EmptyState
-              examples={EXAMPLES}
-              onExample={handleExample}
-            />
+            <EmptyState examples={EXAMPLES} onExample={handleExample} />
           )}
 
           {recipe && (
             <>
               <Section>
                 <CardWrapper>
-                  <ImageCard
-                    alt={recipe.image.alt}
-                    prompt={recipe.image.prompt}
-                  />
+                  <ImageCard alt={recipe.image.alt} prompt={recipe.image.prompt} />
                   <RecipeMeta recipe={recipe} />
                 </CardWrapper>
               </Section>
 
               <Section>
-                <ServingsSelector
-                  servings={form.servings}
-                  onChange={handleServingsChange}
-                />
-                <VariantTabs
-                  variants={availableVariants}
-                  selected={safeVariant}
-                  onChange={setVariant}
-                />
-
-                <IngredientsTable
-                  ingredients={recipe.variants[variant]?.ingredients ?? []}
-                />
-                <Instructions
-                  steps={recipe.instructions}
-                />
+                <ServingsSelector servings={servings} onChange={setServings} />
+                <VariantTabs variants={availableVariants} selected={activeVariant} onChange={setVariant} />
+                <IngredientsTable ingredients={ingredients} />
+                <Instructions steps={recipe.instructions} />
               </Section>
             </>
           )}
-
-          <Snackbar
-            open={snackOpen}
-            autoHideDuration={4000}
-            onClose={() => setSnackOpen(false)}
-          />
         </PageContainer>
       </AppShell>
     </ThemeProvider>

@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react";
 import Box from "@mui/material/Box";
-import CardContent from "@mui/material/CardContent";
 import CircularProgress from "@mui/material/CircularProgress";
-import Typography from "@mui/material/Typography";
 import { fetchImage } from "../api/imageApi";
 
 interface ImageCardProps {
@@ -63,18 +61,6 @@ export const ImageCard = ({ alt, prompt }: ImageCardProps) => {
           }}
         />
       ) : null}
-
-      <CardContent sx={{ px: 3, pt: 3, pb: 4 }}>
-        <Typography variant="overline" color="text.secondary" display="block" gutterBottom>
-          Visual prompt
-        </Typography>
-        <Typography variant="h6" fontWeight={700} gutterBottom>
-          {alt}
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          {prompt}
-        </Typography>
-      </CardContent>
     </>
   );
 };

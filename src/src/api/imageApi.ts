@@ -1,7 +1,5 @@
 import type { ImageResponse } from "../types/recipe";
-
-const API_BASE_URL =
-    import.meta.env.VITE_API_BASE_URL ?? "http://localhost:3001";
+import { API_BASE_URL } from "./config";
 
 export async function fetchImage(prompt: string): Promise<string | null> {
     try {

@@ -4,6 +4,7 @@ import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
+import { formatAmount } from "../lib/quantity";
 import type { Ingredient } from "../types/recipe";
 
 interface IngredientsTableProps {
@@ -29,7 +30,7 @@ export const IngredientsTable = ({ ingredients }: IngredientsTableProps) => (
     <TableBody>
       {ingredients.map((ingredient, idx) => (
         <TableRow
-          key={`${ingredient.name}-${ingredient.unit}`}
+          key={`${idx}-${ingredient.name}`}
           sx={{
             "&:hover": {
               bgcolor: "action.hover",
@@ -40,7 +41,7 @@ export const IngredientsTable = ({ ingredients }: IngredientsTableProps) => (
         >
           <TableCell sx={{ py: 1.5 }}>{ingredient.name}</TableCell>
           <TableCell align="right" sx={{ py: 1.5 }}>
-            {ingredient.quantity} {ingredient.unit}
+            {formatAmount(ingredient.quantity, ingredient.unit)}
           </TableCell>
         </TableRow>
       ))}

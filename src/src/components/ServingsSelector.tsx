@@ -17,6 +17,8 @@ export const ServingsSelector = ({ servings, onChange }: ServingsSelectorProps) 
       value={servings}
       exclusive
       size="small"
+      aria-label="Servings"
+      sx={{ flexWrap: "wrap" }}
       onChange={(_, newValue) => {
         if (typeof newValue === "number" && newValue > 0) onChange(newValue);
       }}
