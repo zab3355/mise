@@ -1,61 +1,14 @@
-import type { RecipeResponse } from "../types/recipe";
-import { RecipeResponseSchema } from "../types/recipe";
-import { API_BASE_URL } from "./config";
+import { RecipeResponseSchema, type RecipeResponse } from "../types/recipe";
+import { postJson, stringField } from "./http";
 
-async function requestRecipe(
-  name: string,
-  servings: number
-): Promise<RecipeResponse> {
-  const response = await fetch(`${API_BASE_URL}/api/recipe`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({ name, servings })
-  });
+export async function fetchRecipe(name: string, servings: number, signal?: AbortSignal): Promise<RecipeResponse> {
+  const { ok, status, body } = await postJson("/api/recipe", { name, servings }, signal);
+  if (!ok) throw new Error(stringField(body, "error") ?? `Request failed (${status})`);
 
-  let json: unknown;
-  try {
-    json = await response.json();
-  } catch {
-    throw new Error("API returned invalid JSON");
-  }
-
-  if (!response.ok) {
-    const error = (json as { error?: unknown } | null)?.error;
-    const message = typeof error === "string" ? error : `Request failed (${response.status})`;
-    throw new Error(message);
-  }
-
-  const parsed = RecipeResponseSchema.safeParse(json);
+  const parsed = RecipeResponseSchema.safeParse(body);
   if (!parsed.success) {
-    console.error(parsed.error.format());
-    throw new Error("Response validation failed");
+    console.error("Recipe response failed validation", parsed.error.issues);
+    throw new Error("The recipe came back in an unexpected format. Please try again.");
   }
-
   return parsed.data;
-}
-export async function fetchRecipe(
-  name: string,
-  servings: number
-): Promise<RecipeResponse> {
-  if (typeof name !== "string" || !name.trim()) {
-    throw new Error(`Invalid name argument: ${String(name)}`);
-  }
-
-  if (typeof servings !== "number" || Number.isNaN(servings)) {
-    throw new Error(`Invalid servings argument: ${String(servings)}`);
-  }
-
-  try {
-    return await requestRecipe(name.trim(), servings);
-  } catch (error) {
-    throw normalizeError(error);
-  }
-}
-
-function normalizeError(error: unknown): Error {
-  return error instanceof Error
-    ? error
-    : new Error("Network error. Check that the API is running.");
 }

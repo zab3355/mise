@@ -1,51 +1,77 @@
-import Box from "@mui/material/Box";
+import { memo } from "react";
 import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
-import { condensed, kicker, palette } from "../theme";
+import { styled } from "@mui/material/styles";
+import { twoDigits } from "../lib/recipe";
+import { colors, rules } from "../theme";
 import { Photo } from "./Photo";
 
+const Root = styled("section")(({ theme }) => ({
+  marginTop: theme.spacing(3),
+  [theme.breakpoints.up("md")]: { marginTop: theme.spacing(6) },
+}));
+
+const Heading = styled(Typography)(({ theme }) => ({
+  paddingBottom: theme.spacing(1.5),
+  marginBottom: theme.spacing(3),
+  borderBottom: rules.strong,
+})) as typeof Typography;
+
+const Grid = styled("div")(({ theme }) => ({
+  display: "grid",
+  gridTemplateColumns: "repeat(2, 1fr)",
+  gap: theme.spacing(2),
+  [theme.breakpoints.up("md")]: { gridTemplateColumns: "repeat(4, 1fr)", gap: theme.spacing(3) },
+}));
+
+const Pick = styled(ButtonBase)({
+  flexDirection: "column",
+  alignItems: "stretch",
+  justifyContent: "flex-start",
+  textAlign: "left",
+  color: colors.ink,
+  "& img": { transition: "transform .4s ease" },
+  "&:hover img": { transform: "scale(1.04)" },
+  "&:hover, &.Mui-focusVisible": { color: colors.red },
+  "&.Mui-focusVisible": { outline: `3px solid ${colors.red}`, outlineOffset: 4 },
+});
+
+const PickNumber = styled("span")(({ theme }) => ({
+  ...theme.typography.kicker,
+  display: "block",
+  marginTop: theme.spacing(1.5),
+  color: colors.muted,
+}));
+
+const PickName = styled("span")(({ theme }) => ({
+  ...theme.typography.display,
+  display: "block",
+  marginTop: theme.spacing(0.5),
+  fontSize: "1.4rem",
+  transition: "color .2s",
+  [theme.breakpoints.up("md")]: { fontSize: "1.75rem" },
+}));
+
 interface ExamplesProps {
-  examples: string[];
+  examples: readonly string[];
   onSelect: (example: string) => void;
-  disabled?: boolean;
 }
 
-export const Examples = ({ examples, onSelect, disabled }: ExamplesProps) => (
-  <Box component="section" aria-labelledby="picks-title">
-    <Typography id="picks-title" component="h2" sx={{ ...kicker, color: palette.red, pb: 1.5, mb: 3, borderBottom: `2px solid ${palette.ink}` }}>
-      Tonight&rsquo;s picks
-    </Typography>
-    <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, 1fr)", md: "repeat(4, 1fr)" }, gap: { xs: 2, md: 3 } }}>
-      {examples.map((example, index) => (
-        <ButtonBase
-          key={example}
-          aria-label={example}
-          disabled={disabled}
-          onClick={() => onSelect(example)}
-          sx={{
-            display: "block",
-            textAlign: "left",
-            "& img": { transition: "transform .4s ease" },
-            "&:hover img": { transform: "scale(1.04)" },
-            "&:hover .pick-name": { color: palette.red },
-            "&.Mui-focusVisible": { outline: `3px solid ${palette.red}`, outlineOffset: 4 },
-          }}
-        >
-          <Box sx={{ overflow: "hidden" }}>
-            <Photo prompt={example} alt="" ratio="4 / 5" />
-          </Box>
-          <Typography component="span" sx={{ ...kicker, display: "block", color: palette.muted, mt: 1.5 }}>
-            No. {String(index + 1).padStart(2, "0")}
-          </Typography>
-          <Typography
-            component="span"
-            className="pick-name"
-            sx={{ ...condensed, display: "block", fontSize: { xs: "1.4rem", md: "1.75rem" }, lineHeight: 0.95, mt: 0.5, transition: "color .2s" }}
-          >
-            {example}
-          </Typography>
-        </ButtonBase>
-      ))}
-    </Box>
-  </Box>
-);
+export const Examples = memo(function Examples({ examples, onSelect }: ExamplesProps) {
+  return (
+    <Root aria-labelledby="picks-title">
+      <Heading id="picks-title" variant="kicker" component="h2" color="secondary">
+        Tonight&rsquo;s picks
+      </Heading>
+      <Grid>
+        {examples.map((example, index) => (
+          <Pick key={example} aria-label={example} onClick={() => onSelect(example)}>
+            <Photo prompt={example} alt="" />
+            <PickNumber>No. {twoDigits(index + 1)}</PickNumber>
+            <PickName>{example}</PickName>
+          </Pick>
+        ))}
+      </Grid>
+    </Root>
+  );
+});

@@ -1,56 +1,81 @@
-import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
 import Dialog from "@mui/material/Dialog";
 import DialogContent from "@mui/material/DialogContent";
 import IconButton from "@mui/material/IconButton";
 import Link from "@mui/material/Link";
 import Typography from "@mui/material/Typography";
+import { styled } from "@mui/material/styles";
 import CloseIcon from "@mui/icons-material/Close";
 import { LogoMark } from "./Logo";
-import { condensed, palette } from "../theme";
+
+const STACK = ["React 19", "TypeScript", "Material UI", "Express", "Groq", "Unsplash", "Zod", "Vite"];
+
+const CloseButton = styled(IconButton)(({ theme }) => ({
+  position: "absolute",
+  top: theme.spacing(1.5),
+  right: theme.spacing(1.5),
+  color: theme.palette.text.secondary,
+}));
+
+const Content = styled(DialogContent)(({ theme }) => ({
+  padding: theme.spacing(5, 3),
+  [theme.breakpoints.up("sm")]: { padding: theme.spacing(5) },
+}));
+
+const Title = styled(Typography)(({ theme }) => ({
+  margin: theme.spacing(2.5, 0, 2),
+  fontSize: "2.8rem",
+})) as typeof Typography;
+
+const Stack = styled("ul")(({ theme }) => ({
+  display: "flex",
+  flexWrap: "wrap",
+  gap: theme.spacing(1),
+  margin: theme.spacing(3, 0),
+  padding: 0,
+  listStyle: "none",
+}));
+
+const ExternalLink = ({ href, children }: { href: string; children: string }) => (
+  <Link href={href} target="_blank" rel="noopener noreferrer">
+    {children}
+  </Link>
+);
 
 interface AboutProps {
   open: boolean;
   onClose: () => void;
 }
 
-const STACK = ["React 19", "TypeScript", "Material UI", "Express", "Groq", "Unsplash", "Zod", "Vite"];
-
 export const About = ({ open, onClose }: AboutProps) => (
-  <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth aria-labelledby="about-title" slotProps={{ paper: { sx: { borderRadius: 1, border: `2px solid ${palette.ink}`, boxShadow: `8px 8px 0 ${palette.red}` } } }}>
-    <IconButton onClick={onClose} aria-label="Close" sx={{ position: "absolute", right: 12, top: 12, color: "text.secondary" }}>
+  <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth aria-labelledby="about-title">
+    <CloseButton onClick={onClose} aria-label="Close">
       <CloseIcon />
-    </IconButton>
-    <DialogContent sx={{ px: { xs: 3, sm: 5 }, py: 5 }}>
-      <Box sx={{ mb: 2.5 }}>
-        <LogoMark size={44} />
-      </Box>
-      <Typography id="about-title" sx={{ ...condensed, fontSize: "2.8rem", lineHeight: 0.95, mb: 2 }}>
+    </CloseButton>
+    <Content>
+      <LogoMark size={44} />
+      <Title id="about-title" variant="display" component="h2">
         About mise
-      </Typography>
-      <Typography paragraph color="text.secondary">
+      </Title>
+      <Typography color="text.secondary" sx={{ mb: 2 }}>
         The name comes from <em>mise en place</em>: having every ingredient prepped and ready before you cook. Name any dish
         and mise writes the recipe, with vegan, gluten-free and meat variants where they make sense. Change the servings and
         every quantity rescales.
       </Typography>
-      <Typography paragraph color="text.secondary">
-        Recipes are generated with{" "}
-        <Link href="https://groq.com" target="_blank" rel="noopener noreferrer">
-          Groq
-        </Link>{" "}
-        and validated end to end; photos come from Unsplash.
+      <Typography color="text.secondary">
+        Recipes are generated with <ExternalLink href="https://groq.com">Groq</ExternalLink> and validated end to end;
+        photos come from Unsplash.
       </Typography>
-      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, my: 3 }}>
+      <Stack>
         {STACK.map((tech) => (
-          <Chip key={tech} label={tech} size="small" variant="outlined" sx={{ borderRadius: 1, borderColor: palette.ink }} />
+          <li key={tech}>
+            <Chip label={tech} size="small" variant="outlined" />
+          </li>
         ))}
-      </Box>
+      </Stack>
       <Typography variant="body2" color="text.secondary">
-        Built by{" "}
-        <Link href="https://zabrown.com" target="_blank" rel="noopener noreferrer">
-          Zach Brown
-        </Link>
+        Built by <ExternalLink href="https://zabrown.com">Zach Brown</ExternalLink>
       </Typography>
-    </DialogContent>
+    </Content>
   </Dialog>
 );

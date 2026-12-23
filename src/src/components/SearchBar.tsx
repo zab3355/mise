@@ -1,8 +1,32 @@
-import Box from "@mui/material/Box";
+import type { FormEvent } from "react";
 import Button from "@mui/material/Button";
 import CircularProgress from "@mui/material/CircularProgress";
 import InputBase from "@mui/material/InputBase";
-import { palette } from "../theme";
+import { styled } from "@mui/material/styles";
+import { colors, rules } from "../theme";
+
+const Form = styled("form")(({ theme }) => ({
+  display: "flex",
+  maxWidth: 760,
+  border: rules.strong,
+  borderRadius: theme.shape.borderRadius,
+  backgroundColor: colors.paper,
+  transition: "box-shadow .15s",
+  "&:focus-within": { boxShadow: `4px 4px 0 ${colors.red}` },
+}));
+
+const Input = styled(InputBase)(({ theme }) => ({
+  flex: 1,
+  padding: theme.spacing(1.25, 2),
+  [theme.breakpoints.up("sm")]: { fontSize: "1.1rem" },
+}));
+
+const Submit = styled(Button)(({ theme }) => ({
+  minWidth: 88,
+  borderRadius: 0,
+  "&.Mui-disabled": { backgroundColor: colors.surface },
+  [theme.breakpoints.up("sm")]: { minWidth: 120 },
+}));
 
 interface SearchBarProps {
   value: string;
@@ -11,39 +35,23 @@ interface SearchBarProps {
   loading?: boolean;
 }
 
-export const SearchBar = ({ value, onChange, onSubmit, loading }: SearchBarProps) => (
-  <Box
-    component="form"
-    role="search"
-    onSubmit={(event) => {
-      event.preventDefault();
-      onSubmit();
-    }}
-    sx={{
-      display: "flex",
-      alignItems: "stretch",
-      border: `2px solid ${palette.ink}`,
-      borderRadius: 1,
-      bgcolor: palette.paper,
-      "&:focus-within": { boxShadow: `4px 4px 0 ${palette.red}` },
-      transition: "box-shadow .15s",
-    }}
-  >
-    <InputBase
-      fullWidth
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-      placeholder="Name a dish: shakshuka, miso salmon, ramen…"
-      inputProps={{ "aria-label": "What do you want to cook?", maxLength: 100 }}
-      sx={{ px: 2, py: 1.25, fontSize: { xs: "1rem", sm: "1.1rem" } }}
-    />
-    <Button
-      type="submit"
-      variant="contained"
-      disabled={!value.trim() || loading}
-      sx={{ borderRadius: 0, minWidth: { xs: 88, sm: 120 }, "&.Mui-disabled": { bgcolor: palette.surface } }}
-    >
-      {loading ? <CircularProgress size={20} color="inherit" aria-label="Cooking" /> : "Cook"}
-    </Button>
-  </Box>
-);
+export const SearchBar = ({ value, onChange, onSubmit, loading = false }: SearchBarProps) => {
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    onSubmit();
+  };
+
+  return (
+    <Form role="search" onSubmit={handleSubmit}>
+      <Input
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder="Name a dish: shakshuka, miso salmon, ramen…"
+        inputProps={{ "aria-label": "What do you want to cook?", maxLength: 100 }}
+      />
+      <Submit type="submit" variant="contained" disabled={loading || !value.trim()}>
+        {loading ? <CircularProgress size={20} color="inherit" aria-label="Cooking" /> : "Cook"}
+      </Submit>
+    </Form>
+  );
+};

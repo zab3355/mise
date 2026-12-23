@@ -97,6 +97,41 @@ describe("App", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("That doesn't look like a dish.");
   });
 
+  it("shows a friendly message when the network is unreachable", async () => {
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.endsWith("/api/image")) return json({ url: null });
+      throw new TypeError("Failed to fetch");
+    });
+    render(<App />);
+    await userEvent.type(screen.getByRole("textbox"), "risotto{Enter}");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/network error/i);
+  });
+
+  it("cancels a superseded request and shows only the latest recipe", async () => {
+    const signals: AbortSignal[] = [];
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url.endsWith("/api/image")) return json({ url: null });
+      signals.push(init!.signal!);
+      const { name } = JSON.parse(String(init?.body));
+      if (name === "slow soup") {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        init!.signal!.throwIfAborted();
+      }
+      return json(recipe(name));
+    });
+    render(<App />);
+    await userEvent.type(screen.getByRole("textbox"), "slow soup{Enter}");
+    await userEvent.clear(screen.getByRole("textbox"));
+    await userEvent.type(screen.getByRole("textbox"), "fast salad{Enter}");
+
+    expect(await screen.findByRole("heading", { name: "fast salad" })).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    expect(screen.queryByRole("heading", { name: "slow soup" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(signals[0].aborted).toBe(true);
+  });
+
   it("keeps servings within bounds", async () => {
     render(<App />);
     await userEvent.type(screen.getByRole("textbox"), "risotto{Enter}");
