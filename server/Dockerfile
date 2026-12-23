@@ -1,21 +1,21 @@
-FROM node:20 AS builder
+FROM node:22 AS builder
 WORKDIR /app
 
-# Install dependencies
-COPY package.json yarn.lock tsconfig.json ./
+COPY package.json package-lock.json tsconfig.json ./
+RUN npm ci --no-audit --no-fund
 COPY src ./src
-RUN yarn install --frozen-lockfile
-RUN yarn build
+RUN npm run build
 
-FROM node:20-alpine AS runner
+FROM node:22-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 
 RUN apk add --no-cache curl
 
-COPY --from=builder /app/node_modules ./node_modules
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY --from=builder /app/dist ./dist
-COPY package.json yarn.lock ./
 
+USER node
 EXPOSE 3001
 CMD ["node", "dist/index.js"]
