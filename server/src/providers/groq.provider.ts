@@ -19,7 +19,9 @@ const SYSTEM_PROMPT = [
   "variants.base is the standard recipe. Also give a vegan variant unless base is already vegan,",
   "a glutenFree variant unless base is already gluten-free, and a meat variant only when base is vegetarian.",
   "Use null for a variant you skip. Each variant lists its complete ingredient list.",
-  "Instructions are short imperative steps numbered from 1."
+  "Instructions are short imperative steps numbered from 1 that follow the base variant.",
+  "Never state amounts in instruction text, because quantities are scaled separately; refer to ingredients by name.",
+  "Use common units: g, kg, ml, l, tsp, tbsp, cup, oz, lb, or a singular count noun such as clove or slice."
 ].join(" ");
 
 const CombinedSchema = z.object({

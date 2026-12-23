@@ -1,58 +1,30 @@
-import Box from "@mui/material/Box";
-import Divider from "@mui/material/Divider";
-import List from "@mui/material/List";
-import ListItem from "@mui/material/ListItem";
-import ListItemText from "@mui/material/ListItemText";
-import Typography from "@mui/material/Typography";
-import { InstructionStepSchema } from "../types/recipe";
-import type { z } from "zod";
+import { styled } from "@mui/material/styles";
+import { twoDigits } from "../lib/recipe";
+import { colors } from "../theme";
+import type { Recipe } from "../types/recipe";
+import { RuledList } from "./RuledList";
 
-export type InstructionStep = z.infer<typeof InstructionStepSchema>;
+const StepNumber = styled("span")(({ theme }) => ({
+  ...theme.typography.display,
+  fontSize: "2.2rem",
+  lineHeight: 0.9,
+  color: colors.red,
+  [theme.breakpoints.up("md")]: { fontSize: "2.8rem" },
+}));
+
+const StepText = styled("p")({ margin: 0, fontSize: "1.05rem" });
 
 interface InstructionsProps {
-  steps: InstructionStep[];
+  steps: Recipe["instructions"];
 }
 
 export const Instructions = ({ steps }: InstructionsProps) => (
-  <Box>
-    <Typography variant="subtitle1" fontWeight={700} gutterBottom>
-      Instructions
-    </Typography>
-    <List disablePadding>
-      {steps.map((step, index) => (
-        <Box key={step.step}>
-          <ListItem alignItems="flex-start" disableGutters>
-            <Box
-              className="gradient-step-number"
-              sx={{
-                width: 32,
-                height: 32,
-                minWidth: 32,
-                minHeight: 32,
-                borderRadius: "50%",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontWeight: 700,
-                fontSize: "0.875rem",
-                flexShrink: 0,
-                mr: 2,
-                mt: 0.25,
-              }}
-            >
-              {step.step}
-            </Box>
-            <ListItemText
-              primary={step.text}
-              primaryTypographyProps={{
-                variant: "body1",
-                sx: { lineHeight: 1.7 }
-              }}
-            />
-          </ListItem>
-          {index < steps.length - 1 && <Divider sx={{ ml: 5 }} />}
-        </Box>
-      ))}
-    </List>
-  </Box>
+  <RuledList as="ol" markerWidth={64} rowSpacing={2.5}>
+    {steps.map((step) => (
+      <li key={step.step}>
+        <StepNumber aria-hidden="true">{twoDigits(step.step)}</StepNumber>
+        <StepText>{step.text}</StepText>
+      </li>
+    ))}
+  </RuledList>
 );

@@ -1,4 +1,3 @@
-
 import { z } from "zod";
 
 export const IngredientSchema = z.object({
@@ -36,7 +35,6 @@ export const RecipeSchema = z.object({
 });
 
 export const RecipeResponseSchema = z.object({
-  _errors: z.array(z.any()).optional(),
   data: RecipeSchema,
   meta: z
     .object({
@@ -47,12 +45,6 @@ export const RecipeResponseSchema = z.object({
 });
 
 export type Ingredient = z.infer<typeof IngredientSchema>;
-export type RecipeVariant = z.infer<typeof RecipeVariantSchema>;
 export type Recipe = z.infer<typeof RecipeSchema>;
 export type RecipeResponse = z.infer<typeof RecipeResponseSchema>;
 export type VariantKey = keyof Recipe["variants"];
-
-export interface ImageResponse {
-  url: string | null;
-}
-

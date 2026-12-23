@@ -1,6 +1,21 @@
-import ToggleButton from "@mui/material/ToggleButton";
-import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
-import Typography from "@mui/material/Typography";
+import IconButton from "@mui/material/IconButton";
+import { styled } from "@mui/material/styles";
+import AddIcon from "@mui/icons-material/Add";
+import RemoveIcon from "@mui/icons-material/Remove";
+import { MAX_SERVINGS, MIN_SERVINGS } from "../lib/recipe";
+import { colors, rules } from "../theme";
+
+const Group = styled("div")(({ theme }) => ({ display: "inline-flex", alignItems: "center", gap: theme.spacing(1.5) }));
+
+const StepButton = styled(IconButton)(({ theme }) => ({
+  width: 34,
+  height: 34,
+  borderRadius: theme.shape.borderRadius,
+  border: rules.strong,
+  color: colors.ink,
+}));
+
+const Count = styled("span")({ minWidth: 96, textAlign: "center", fontWeight: 600 });
 
 interface ServingsSelectorProps {
   servings: number;
@@ -8,24 +23,15 @@ interface ServingsSelectorProps {
 }
 
 export const ServingsSelector = ({ servings, onChange }: ServingsSelectorProps) => (
-  <div>
-    <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-      Servings
-    </Typography>
-    <ToggleButtonGroup
-      color="primary"
-      value={servings}
-      exclusive
-      size="small"
-      onChange={(_, newValue) => {
-        if (typeof newValue === "number" && newValue > 0) onChange(newValue);
-      }}
-    >
-      {[1, 2, 4, 6, 8, 10, 12, 16, 20].map((serving) => (
-        <ToggleButton key={serving} value={serving} sx={{ minWidth: 44 }}>
-          {serving}
-        </ToggleButton>
-      ))}
-    </ToggleButtonGroup>
-  </div>
+  <Group role="group" aria-label="Servings">
+    <StepButton aria-label="Fewer servings" size="small" disabled={servings <= MIN_SERVINGS} onClick={() => onChange(servings - 1)}>
+      <RemoveIcon fontSize="small" />
+    </StepButton>
+    <Count aria-live="polite">
+      {servings} {servings === 1 ? "serving" : "servings"}
+    </Count>
+    <StepButton aria-label="More servings" size="small" disabled={servings >= MAX_SERVINGS} onClick={() => onChange(servings + 1)}>
+      <AddIcon fontSize="small" />
+    </StepButton>
+  </Group>
 );

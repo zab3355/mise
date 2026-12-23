@@ -48,6 +48,9 @@ jobs:
       - name: Lint frontend
         run: npm run lint
 
+      - name: Test frontend
+        run: npm test
+
   validate-backend:
     name: Validate backend
     runs-on: ubuntu-latest

@@ -1,27 +1,30 @@
-import type { ImageResponse } from "../types/recipe";
+import { postJson, stringField } from "./http";
 
-const API_BASE_URL =
-    import.meta.env.VITE_API_BASE_URL ?? "http://localhost:3001";
+const pending = new Map<string, Promise<string | null>>();
+const resolved = new Map<string, string>();
 
-export async function fetchImage(prompt: string): Promise<string | null> {
-    try {
-        const response = await fetch(`${API_BASE_URL}/api/image`, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({ prompt })
-        });
-
-        if (!response.ok) {
-            console.warn("Image API returned error:", response.status);
-            return null;
-        }
-
-        const data: ImageResponse = await response.json();
-        return data.url;
-    } catch (error) {
-        console.error("Failed to fetch image:", error);
-        return null;
-    }
+async function requestImage(prompt: string): Promise<string | null> {
+  try {
+    const { ok, body } = await postJson("/api/image", { prompt });
+    return (ok && stringField(body, "url")) || null;
+  } catch {
+    return null;
+  }
 }
+
+/** Fetches a dish photo URL, sharing one request per prompt. Empty or failed lookups are retried next time. */
+export function fetchImage(prompt: string): Promise<string | null> {
+  let request = pending.get(prompt);
+  if (!request) {
+    request = requestImage(prompt).then((url) => {
+      if (url) resolved.set(prompt, url);
+      else pending.delete(prompt);
+      return url;
+    });
+    pending.set(prompt, request);
+  }
+  return request;
+}
+
+/** Returns an already-fetched photo URL without waiting. */
+export const cachedImage = (prompt: string): string | undefined => resolved.get(prompt);

@@ -1,25 +1,40 @@
-import Box from "@mui/material/Box";
-import Chip from "@mui/material/Chip";
-import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
+import { styled } from "@mui/material/styles";
+import { colors } from "../theme";
 import type { Recipe } from "../types/recipe";
+
+const Stats = styled("dl")(({ theme }) => ({
+  display: "flex",
+  gap: theme.spacing(4),
+  margin: theme.spacing(3, 0, 0),
+  "& dt": { ...theme.typography.kicker, color: colors.muted },
+  "& dd": { margin: 0, fontWeight: 600 },
+}));
 
 interface RecipeMetaProps {
   recipe: Recipe;
 }
 
 export const RecipeMeta = ({ recipe }: RecipeMetaProps) => (
-  <Box>
-    <Typography variant="h4" fontWeight={800} gutterBottom>
+  <header>
+    <Typography variant="kicker" color="secondary">
+      Tonight&rsquo;s recipe
+    </Typography>
+    <Typography variant="h2" sx={{ mt: 1, mb: 2 }}>
       {recipe.name}
     </Typography>
-    <Typography variant="body1" color="text.secondary" sx={{ maxWidth: 820 }} gutterBottom>
+    <Typography variant="subtitle1" color="text.secondary" sx={{ maxWidth: 580 }}>
       {recipe.description}
     </Typography>
-    <Stack direction="row" spacing={1} flexWrap="wrap" gap={1} mt={1}>
-      <Chip label={`${recipe.cookTimeMinutes} min`} color="primary" variant="outlined" />
-      <Chip label={recipe.difficulty} variant="outlined" />
-      <Chip label={`servings: ${recipe.servings || 4}`} variant="outlined" />
-    </Stack>
-  </Box>
+    <Stats>
+      <div>
+        <dt>Time</dt>
+        <dd>{recipe.cookTimeMinutes} min</dd>
+      </div>
+      <div>
+        <dt>Level</dt>
+        <dd>{recipe.difficulty}</dd>
+      </div>
+    </Stats>
+  </header>
 );

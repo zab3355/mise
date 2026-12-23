@@ -1,48 +1,26 @@
-import AppBar from "@mui/material/AppBar";
-import Box from "@mui/material/Box";
-import Chip from "@mui/material/Chip";
-import Toolbar from "@mui/material/Toolbar";
-import Typography from "@mui/material/Typography";
+import Button from "@mui/material/Button";
+import { styled } from "@mui/material/styles";
+import { rules } from "../theme";
+import { Logo } from "./Logo";
+
+const Bar = styled("header")(({ theme }) => ({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  padding: theme.spacing(2, 0),
+  borderBottom: rules.heavy,
+  [theme.breakpoints.up("md")]: { padding: theme.spacing(2.5, 0) },
+}));
 
 interface HeaderProps {
-  provider?: string;
+  onAbout: () => void;
 }
 
-export const Header = ({ provider }: HeaderProps) => {
-  return (
-    <AppBar position="static" color="transparent" elevation={0} sx={{ mb: 4 }}>
-      <Toolbar disableGutters sx={{ justifyContent: "space-between" }}>
-        <Box display="flex" alignItems="center" gap={1.5}>
-          <Box
-            className="gradient-badge"
-            sx={{
-              width: 40,
-              height: 40,
-              borderRadius: 2,
-              display: "grid",
-              placeItems: "center",
-              fontWeight: 800,
-              fontSize: 18,
-            }}
-          >
-            m
-          </Box>
-          <Typography variant="h5" fontWeight={700} letterSpacing={-0.5}>
-            mise.
-          </Typography>
-        </Box>
-        {provider && (
-          <Chip
-            size="small"
-            label={`⚡ ${provider}`}
-            sx={{
-              background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
-              color: "#fff",
-              fontWeight: 600,
-            }}
-          />
-        )}
-      </Toolbar>
-    </AppBar>
-  );
-};
+export const Header = ({ onAbout }: HeaderProps) => (
+  <Bar>
+    <Logo size={30} />
+    <Button color="inherit" onClick={onAbout} sx={{ px: 1 }}>
+      About
+    </Button>
+  </Bar>
+);

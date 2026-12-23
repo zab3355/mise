@@ -1,7 +1,10 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { CssBaseline, ThemeProvider } from "@mui/material";
-import App from "./App.tsx";
+import CssBaseline from "@mui/material/CssBaseline";
+import { ThemeProvider } from "@mui/material/styles";
+import "@fontsource-variable/archivo/wdth.css";
+import "@fontsource-variable/inter";
+import App from "./App";
 import "./index.css";
 import { theme } from "./theme";
 
