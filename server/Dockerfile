@@ -1,4 +1,4 @@
-FROM node:22 AS builder
+FROM node:26 AS builder
 WORKDIR /app
 
 COPY package.json package-lock.json tsconfig.json ./
@@ -6,7 +6,7 @@ RUN npm ci --no-audit --no-fund
 COPY src ./src
 RUN npm run build
 
-FROM node:22-alpine AS runner
+FROM node:26-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 
