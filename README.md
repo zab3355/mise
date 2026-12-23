@@ -161,4 +161,4 @@ Health check endpoint.
 
 ## CI/CD
 
-Pull requests and pushes to `main`, `develop` and `feature/**` run `npm ci`, `npm audit`, build, lint and tests for both packages. Pushes to `main` then publish the `mise-api` and `mise-web` images to GitHub Container Registry. Dependabot opens weekly update PRs for npm packages, Docker base images and GitHub Actions.
+Pull requests and pushes to `main`, `develop` and `feature/**` run `npm ci`, `npm audit`, build, lint and tests for both packages. Pushes to `main` then publish the `mise-api` and `mise-web` images to GitHub Container Registry.
