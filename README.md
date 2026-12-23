@@ -1,159 +1,73 @@
-# mise.
+# mise
 
 [![CI/CD](https://github.com/zab3355/mise/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/zab3355/mise/actions/workflows/ci-cd.yml)
 
-A modern recipe generation application powered by Groq's LLM API. Enter any dish name, select servings, and get a detailed recipe with multiple variants (base, meat, vegan, gluten-free).
-
-<p align="center">
-  <img src="https://img.shields.io/badge/React-19.2-61DAFB?style=for-the-badge&logo=react" alt="React" />
-  <img src="https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&logo=typescript" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/MUI-7.3-007FFF?style=for-the-badge&logo=mui" alt="MUI" />
-  <img src="https://img.shields.io/badge/Express-5.2-000000?style=for-the-badge&logo=express" alt="Express" />
-  <img src="https://img.shields.io/badge/Groq-API-FF6B00?style=for-the-badge" alt="Groq" />
-</p>
+Recipe generation powered by Groq. Name any dish and get a structured recipe with vegan, gluten-free and meat variants where they make sense, quantities that scale to any number of servings, and a matching photo from Unsplash.
 
 ## Features
 
-- **AI-Powered Recipe Generation** - Uses Groq's LLM API for intelligent recipe creation
-- **Multiple Variants** - Get base, meat, vegan, and gluten-free versions of any recipe
-- **Dynamic Scaling** - Automatic ingredient scaling for any serving size
-- **Beautiful Images** - Unsplash integration for stunning food photography
-- **Strict Validation** - Zod schema validation ensures data integrity
-- **24-Hour Caching** - Fast responses with intelligent caching layer
-- **Docker Support** - Full containerization for easy deployment
-- **Modern UI** - Clean, responsive interface built with Material-UI
+- Structured LLM output: Groq JSON-schema responses, validated end to end with Zod
+- Variants: classic plus vegan, gluten-free and meat versions when relevant
+- Client-side scaling: changing servings rescales every quantity without a new request
+- Caching and rate limiting on the API; non-recipe prompts are rejected with a clear message
 
-## Architecture
+## Structure
 
 ```
 mise/
-├── server/              # Express + TypeScript backend
-│   ├── src/
-│   │   ├── providers/   # Recipe generation providers (Groq, Sample)
-│   │   │   ├── groq.provider.ts
-│   │   │   ├── sample.provider.ts
-│   │   │   └── types.ts
-│   │   ├── util/        # Utilities (caching, JSON parsing)
-│   │   ├── index.ts     # Main server entry
-│   │   └── recipe.schema.ts
-│   └── Dockerfile
-├── src/                 # React + Vite frontend
-│   ├── src/
-│   │   ├── api/         # API client layer
-│   │   ├── components/  # React components
-│   │   ├── constants/   # App constants
-│   │   ├── types/       # TypeScript types
-│   │   └── theme.ts     # MUI theme configuration
-│   └── Dockerfile
+├── server/   Express + TypeScript API (providers, routes, services, tests)
+├── src/      React + Vite web app (components, API client, tests)
 └── docker-compose.yml
 ```
 
-### Tech Stack
+**Stack:** React 19, TypeScript, Material UI, Vite, Express 5, Zod, Vitest, Docker, nginx.
 
-**Frontend:**
-- React 19.2 with TypeScript
-- Material-UI 7.3 for components
-- Vite 7.2 for build tooling
-- Zod 4.3 for runtime validation
+## Getting started
 
-**Backend:**
-- Express 5.2 with TypeScript
-- Groq API for LLM inference
-- Unsplash API for images
-- Node-fetch 2.7 for HTTP requests
-- Zod 4.3 for validation
+Prerequisites: Node 22 (`nvm use`), a [Groq API key](https://console.groq.com) and optionally an [Unsplash access key](https://unsplash.com/developers).
 
-**DevOps:**
-- Docker & Docker Compose
-- Nginx for serving static files
-- TypeScript for type safety
-
-## Quick Start
-
-### Prerequisites
-
-- Node.js 20+
-- npm or yarn
-- Docker & Docker Compose (optional)
-- Groq API key ([get one here](https://console.groq.com))
-- Unsplash Access Key ([get one here](https://unsplash.com/developers)) (optional)
-
-### Local Development
-
-**1. Clone the repository**
 ```bash
-git clone <your-repo-url>
-cd mise
-```
-
-**2. Set up the backend**
-```bash
+# API
 cd server
-cp .env.example .env
-# Edit .env and add your GROQ_API_KEY
-npm install
-npm run dev
-```
+cp .env.example .env      # add GROQ_API_KEY (and UNSPLASH_ACCESS_KEY)
+npm ci
+npm run dev               # http://localhost:3001
 
-The API will be running on `http://localhost:3001`
-
-**3. Set up the frontend** (in a new terminal)
-```bash
+# Web (second terminal)
 cd src
-cp .env.example .env
-# VITE_API_BASE_URL is optional for local dev
-npm install
-npm run dev
+cp .env.example .env      # set VITE_API_BASE_URL if the API is not on port 3001
+npm ci
+npm run dev               # http://localhost:5173
 ```
 
-The UI will be running on `http://localhost:5173`
+## Configuration
 
-**4. Open your browser**
+### API (`server/.env`)
 
-Navigate to `http://localhost:5173` and start generating recipes!
+| Variable | Required | Default | Purpose |
+|---|---|---|---|
+| `GROQ_API_KEY` | Yes | – | Groq API key; the API won't start without it |
+| `GROQ_MODEL` | No | `openai/gpt-oss-120b` | Groq model |
+| `UNSPLASH_ACCESS_KEY` | No | – | Recipe photos |
+| `PORT` | No | `3001` | API port |
+| `CORS_ORIGINS` | No | production and local origins | Comma-separated allowed origins |
+| `RATE_LIMIT_PER_MINUTE` | No | `20` | Requests per client per minute |
+| `TRUST_PROXY_HOPS` | No | `2` | Reverse proxies in front of the API |
 
-### Docker Deployment
+### Web (`src/.env`)
 
-**1. Configure environment variables**
+| Variable | Required | Default | Purpose |
+|---|---|---|---|
+| `VITE_API_BASE_URL` | No | `http://localhost:3001` in dev | API origin; production builds use the same origin |
+
+## Docker
+
+`docker-compose.yml` runs the published `api` and `web` images. The web container serves the app with unprivileged nginx and proxies `/api` to the API on port 3002, so set `PORT=3002` in `server/.env`.
+
 ```bash
-cp server/.env.example server/.env
-cp src/.env.example src/.env
+docker compose pull
+docker compose up -d
 ```
-
-Edit `server/.env` with your API keys:
-```env
-PORT=3001
-GROQ_API_KEY=your_groq_api_key_here
-GROQ_MODEL=llama-3.1-8b-instant
-UNSPLASH_ACCESS_KEY=your_unsplash_key_here  # optional
-```
-
-**2. Build and run**
-```bash
-docker compose up --build
-```
-
-- **API**: `http://localhost:3001`
-- **Web UI**: `http://localhost:4173`
-
-## Environment Variables
-
-### Server (`server/.env`)
-
-| Variable | Required | Default | Description |
-|----------|----------|---------|-------------|
-| `PORT` | No | `3001` | Server port |
-| `GROQ_API_KEY` | **Yes** | - | Groq API key for LLM access |
-| `GROQ_MODEL` | No | `llama-3.1-8b-instant` | Groq model to use |
-| `UNSPLASH_ACCESS_KEY` | No | - | Unsplash API key for images |
-
-### Frontend (`src/.env`)
-
-| Variable | Required | Default | Description |
-|----------|----------|---------|-------------|
-| `VITE_API_BASE_URL` | No | `http://localhost:3001` | Backend API URL |
-
-**Note:** In Docker, `VITE_API_BASE_URL` defaults to `http://api:3001` for container networking.
 
 ## API Reference
 
@@ -238,122 +152,13 @@ Health check endpoint.
 
 ## Development
 
-### Build for Production
+| Command | `server/` | `src/` |
+|---|---|---|
+| `npm run dev` | API with reload | Vite dev server |
+| `npm test` | API tests | – |
+| `npm run lint` | Type check | ESLint |
+| `npm run build` | Compile to `dist/` | Production bundle |
 
-**Server:**
-```bash
-cd server
-npm run build
-npm start
-```
+## CI/CD
 
-**Frontend:**
-```bash
-cd src
-npm run build
-npm run preview
-```
-
-### Type Checking
-
-```bash
-# Server
-cd server
-npm run lint
-
-# Frontend
-cd src
-npm run lint
-```
-
-## Project Structure
-
-```
-mise/
-├── server/
-│   ├── src/
-│   │   ├── providers/
-│   │   │   ├── groq.provider.ts      # Groq LLM integration
-│   │   │   ├── sample.provider.ts    # Sample data provider
-│   │   │   ├── index.ts              # Provider resolver
-│   │   │   └── types.ts              # Provider interfaces
-│   │   ├── util/
-│   │   │   ├── cache.ts              # TTL cache implementation
-│   │   │   └── json.ts               # JSON parsing utilities
-│   │   ├── index.ts                  # Express server setup
-│   │   └── recipe.schema.ts          # Zod schemas
-│   ├── Dockerfile
-│   ├── package.json
-│   └── tsconfig.json
-├── src/
-│   ├── src/
-│   │   ├── api/
-│   │   │   ├── client.ts             # Recipe API client
-│   │   │   └── imageApi.ts           # Image API client
-│   │   ├── components/
-│   │   │   ├── AppShell.tsx          # Layout wrapper
-│   │   │   ├── CardWrapper.tsx       # Card container
-│   │   │   ├── EmptyState.tsx        # No recipe state
-│   │   │   ├── Footer.tsx            # Page footer
-│   │   │   ├── Header.tsx            # Page header
-│   │   │   ├── ImageCard.tsx         # Recipe image display
-│   │   │   ├── IngredientsTable.tsx  # Ingredients list
-│   │   │   ├── Instructions.tsx      # Cooking steps
-│   │   │   ├── PageContainer.tsx     # Page wrapper
-│   │   │   ├── RecipeMeta.tsx        # Recipe metadata
-│   │   │   ├── SearchBar.tsx         # Recipe search input
-│   │   │   ├── Section.tsx           # Content section
-│   │   │   ├── ServingsSelector.tsx  # Servings input
-│   │   │   └── VariantTabs.tsx       # Variant switcher
-│   │   ├── constants/
-│   │   │   ├── examples.ts           # Example recipes
-│   │   │   └── index.ts
-│   │   ├── types/
-│   │   │   └── recipe.ts             # TypeScript types
-│   │   ├── App.tsx                   # Main app component
-│   │   ├── App.css                   # Global styles
-│   │   ├── main.tsx                  # React entry point
-│   │   └── theme.ts                  # MUI theme
-│   ├── Dockerfile
-│   ├── nginx.conf
-│   ├── package.json
-│   └── vite.config.ts
-├── docker-compose.yml
-└── README.md
-```
-
-```
-
-### Customizing the Theme
-
-Edit `src/src/theme.ts` to change colors, typography, and component overrides.
-
-
-## Acknowledgments
-
-- [Groq](https://groq.com) for blazing-fast LLM inference
-- [Unsplash](https://unsplash.com) for beautiful food photography
-- [Material-UI](https://mui.com) for the component library
-- [Vite](https://vitejs.dev) for the lightning-fast dev experience
-
----
-
-## CI/CD Pipeline
-
-This project validates on every push and pull request, and deploys to production on `main` push after validation passes.
-
-### Checks
-
-- **Frontend Build**: Build React app with Vite
-- **Frontend Lint**: ESLint code quality checks
-- **Backend Build**: Build Express.js TypeScript server
-- **Backend Lint**: TypeScript validation
-- **Deploy**: Automatic deployment to server on `main` push
-
-### Manual Trigger
-
-You can manually run checks without pushing by going to [GitHub Actions](https://github.com/zab3355/mise/actions/workflows/ci-cd.yml) and clicking "Run workflow".
-
-For details, see the [CI/CD Deployment Guide](../../CI-CD-DEPLOYMENT.md).
-
----
+Pull requests and pushes to `main`, `develop` and `feature/**` run `npm ci`, `npm audit`, build and lint for both packages, plus the API tests. Pushes to `main` then publish the `mise-api` and `mise-web` images to GitHub Container Registry. Dependabot opens weekly update PRs for npm packages, Docker base images and GitHub Actions.
