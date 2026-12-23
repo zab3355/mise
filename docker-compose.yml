@@ -4,7 +4,7 @@ services:
     env_file:
       - ./server/.env
     ports:
-      - "3002:3002"
+      - "127.0.0.1:3002:3002"
     healthcheck:
       test: [ "CMD", "curl", "-f", "http://localhost:3002/health" ]
       interval: 30s
@@ -17,4 +17,4 @@ services:
       api:
         condition: service_healthy
     ports:
-      - "4173:80"
+      - "127.0.0.1:4173:80"

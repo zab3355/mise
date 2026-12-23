@@ -44,8 +44,9 @@ export const RecipeSchema = z.object({
 
 
 export const RecipeRequestSchema = z.object({
-  name: z.string().trim().min(1, "Recipe name is required"),
-  servings: z.number().min(1).optional()
+  // SECURITY: bound user input that is sent to the LLM / used for scaling.
+  name: z.string().trim().min(1, "Recipe name is required").max(100, "Recipe name is too long"),
+  servings: z.number().min(1).max(100).optional()
 });
 
 export type Recipe = z.infer<typeof RecipeSchema>;
