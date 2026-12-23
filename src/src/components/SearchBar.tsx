@@ -1,8 +1,10 @@
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
+import CircularProgress from "@mui/material/CircularProgress";
+import InputBase from "@mui/material/InputBase";
 import SearchIcon from "@mui/icons-material/Search";
+import { alpha } from "@mui/material/styles";
+import { palette } from "../theme";
 
 interface SearchBarProps {
   value: string;
@@ -12,49 +14,46 @@ interface SearchBarProps {
 }
 
 export const SearchBar = ({ value, onChange, onSubmit, loading }: SearchBarProps) => (
-  <Stack spacing={2}>
-    <Box display="flex" gap={1.5}>
-      <TextField
-        fullWidth
-        label="What do you want to cook?"
-        placeholder="e.g. penne vodka, miso salmon, crispy tacos"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            onSubmit();
-          }
-        }}
-        sx={{
-          "& .MuiOutlinedInput-root": {
-            "&:hover fieldset": {
-              borderColor: "primary.main",
-            },
-            "&.Mui-focused": {
-              "& fieldset": {
-                borderWidth: 2,
-              }
-            }
-          }
-        }}
-      />
-      <Button
-        variant="contained"
-        size="large"
-        onClick={onSubmit}
-        disabled={!value.trim() || loading}
-        startIcon={!loading && <SearchIcon />}
-        sx={{
-          minWidth: 140,
-          background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
-          "&:hover": {
-            background: "linear-gradient(135deg, #764ba2 0%, #667eea 100%)",
-          }
-        }}
-      >
-        {loading ? "Generating..." : "Cook"}
-      </Button>
-    </Box>
-  </Stack>
+  <Box
+    component="form"
+    role="search"
+    onSubmit={(event) => {
+      event.preventDefault();
+      onSubmit();
+    }}
+    sx={{
+      display: "flex",
+      alignItems: "center",
+      gap: 1,
+      p: 0.75,
+      pl: 2.5,
+      bgcolor: palette.card,
+      border: `1px solid ${palette.line}`,
+      borderRadius: 999,
+      boxShadow: `0 1px 0 ${alpha(palette.ink, 0.04)}, 0 18px 40px -24px ${alpha(palette.ink, 0.35)}`,
+      transition: "border-color .2s, box-shadow .2s",
+      "&:focus-within": {
+        borderColor: alpha(palette.terracotta, 0.6),
+        boxShadow: `0 0 0 4px ${alpha(palette.terracotta, 0.12)}, 0 18px 40px -24px ${alpha(palette.ink, 0.35)}`,
+      },
+    }}
+  >
+    <SearchIcon sx={{ color: palette.muted }} aria-hidden />
+    <InputBase
+      fullWidth
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      placeholder="Shakshuka, miso salmon, a rainy-day soup…"
+      inputProps={{ "aria-label": "What do you want to cook?", maxLength: 100 }}
+      sx={{ fontSize: { xs: "1rem", sm: "1.1rem" }, py: 0.75 }}
+    />
+    <Button
+      type="submit"
+      variant="contained"
+      disabled={!value.trim() || loading}
+      sx={{ minWidth: { xs: 84, sm: 112 }, height: 46, flexShrink: 0 }}
+    >
+      {loading ? <CircularProgress size={20} color="inherit" aria-label="Cooking" /> : "Cook"}
+    </Button>
+  </Box>
 );

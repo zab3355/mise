@@ -1,33 +1,30 @@
-import ToggleButton from "@mui/material/ToggleButton";
-import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
+import Box from "@mui/material/Box";
+import IconButton from "@mui/material/IconButton";
 import Typography from "@mui/material/Typography";
+import AddIcon from "@mui/icons-material/Add";
+import RemoveIcon from "@mui/icons-material/Remove";
+import { palette } from "../theme";
+
+export const MIN_SERVINGS = 1;
+export const MAX_SERVINGS = 24;
 
 interface ServingsSelectorProps {
   servings: number;
   onChange: (value: number) => void;
 }
 
+const stepButton = { border: `1px solid ${palette.line}`, width: 36, height: 36 } as const;
+
 export const ServingsSelector = ({ servings, onChange }: ServingsSelectorProps) => (
-  <div>
-    <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-      Servings
+  <Box role="group" aria-label="Servings" sx={{ display: "inline-flex", alignItems: "center", gap: 1.25 }}>
+    <IconButton aria-label="Fewer servings" size="small" sx={stepButton} disabled={servings <= MIN_SERVINGS} onClick={() => onChange(servings - 1)}>
+      <RemoveIcon fontSize="small" />
+    </IconButton>
+    <Typography aria-live="polite" sx={{ minWidth: 92, textAlign: "center", fontWeight: 500 }}>
+      {servings} {servings === 1 ? "serving" : "servings"}
     </Typography>
-    <ToggleButtonGroup
-      color="primary"
-      value={servings}
-      exclusive
-      size="small"
-      aria-label="Servings"
-      sx={{ flexWrap: "wrap" }}
-      onChange={(_, newValue) => {
-        if (typeof newValue === "number" && newValue > 0) onChange(newValue);
-      }}
-    >
-      {[1, 2, 4, 6, 8, 10, 12, 16, 20].map((serving) => (
-        <ToggleButton key={serving} value={serving} sx={{ minWidth: 44 }}>
-          {serving}
-        </ToggleButton>
-      ))}
-    </ToggleButtonGroup>
-  </div>
+    <IconButton aria-label="More servings" size="small" sx={stepButton} disabled={servings >= MAX_SERVINGS} onClick={() => onChange(servings + 1)}>
+      <AddIcon fontSize="small" />
+    </IconButton>
+  </Box>
 );

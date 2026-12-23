@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import Box from "@mui/material/Box";
-import CircularProgress from "@mui/material/CircularProgress";
+import Skeleton from "@mui/material/Skeleton";
 import { fetchImage } from "../api/imageApi";
+import { palette } from "../theme";
 
 interface ImageCardProps {
   alt: string;
@@ -9,59 +10,38 @@ interface ImageCardProps {
 }
 
 export const ImageCard = ({ alt, prompt }: ImageCardProps) => {
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [image, setImage] = useState<{ prompt: string; url: string | null } | null>(null);
 
   useEffect(() => {
-    let mounted = true;
-
-    const loadImage = async () => {
-      setLoading(true);
-      const url = await fetchImage(prompt);
-      if (mounted) {
-        setImageUrl(url);
-        setLoading(false);
-      }
-    };
-
-    loadImage();
-
+    let active = true;
+    fetchImage(prompt).then((url) => {
+      if (active) setImage({ prompt, url });
+    });
     return () => {
-      mounted = false;
+      active = false;
     };
   }, [prompt]);
 
-  return (
-    <>
-      {loading ? (
-        <Box
-          display="flex"
-          justifyContent="center"
-          alignItems="center"
-          p={6}
-          sx={{
-            bgcolor: "background.default",
-            minHeight: 300
-          }}
-        >
-          <CircularProgress />
-        </Box>
-      ) : imageUrl ? (
-        <Box
-          component="img"
-          src={imageUrl}
-          alt={alt}
-          className="fade-in"
-          sx={{
-            width: "100%",
-            height: "auto",
-            maxHeight: 450,
-            objectFit: "cover",
-            display: "block",
-          }}
-        />
-      ) : null}
-    </>
-  );
-};
+  const frame = {
+    width: "100%",
+    aspectRatio: "4 / 5",
+    borderRadius: "24px",
+    overflow: "hidden",
+    bgcolor: palette.paperDeep,
+    boxShadow: "0 30px 60px -36px rgba(31, 27, 22, 0.55)",
+  } as const;
 
+  if (!image || image.prompt !== prompt) {
+    return <Skeleton variant="rectangular" sx={{ ...frame, transform: "none" }} aria-label="Loading photo" />;
+  }
+
+  if (!image.url) {
+    return (
+      <Box sx={{ ...frame, display: "grid", placeItems: "center", p: 4 }}>
+        <Box component="img" src="/mise-hero.svg" alt="" sx={{ width: "80%", opacity: 0.9 }} />
+      </Box>
+    );
+  }
+
+  return <Box component="img" src={image.url} alt={alt} className="fade-up" sx={{ ...frame, objectFit: "cover", display: "block" }} />;
+};

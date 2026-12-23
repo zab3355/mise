@@ -34,7 +34,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-const ingredientRows = () => within(screen.getByRole("table", { name: "ingredients" })).getAllByRole("row").slice(1);
+const ingredientRows = () => within(screen.getByRole("list", { name: "Ingredients" })).getAllByRole("listitem");
 
 describe("App", () => {
   it("cooks an example dish with one click and shows each example once", async () => {
@@ -55,8 +55,9 @@ describe("App", () => {
     await screen.findByRole("heading", { name: "risotto" });
     expect(ingredientRows()[0]).toHaveTextContent("2 cups");
 
-    await userEvent.click(screen.getByRole("button", { name: "8" }));
+    for (let i = 0; i < 4; i++) await userEvent.click(screen.getByRole("button", { name: "More servings" }));
 
+    expect(screen.getByText("8 servings")).toBeInTheDocument();
     expect(ingredientRows()[0]).toHaveTextContent("4 cups");
     expect(recipeCalls()).toHaveLength(1);
   });
@@ -90,5 +91,18 @@ describe("App", () => {
     await userEvent.type(screen.getByRole("textbox"), "a poem{Enter}");
 
     expect(await screen.findByRole("alert")).toHaveTextContent("That doesn't look like a dish.");
+  });
+
+  it("keeps servings within bounds", async () => {
+    render(<App />);
+    await userEvent.type(screen.getByRole("textbox"), "risotto{Enter}");
+    await screen.findByRole("heading", { name: "risotto" });
+    const fewer = screen.getByRole("button", { name: "Fewer servings" });
+
+    for (let i = 0; i < 3; i++) await userEvent.click(fewer);
+
+    expect(screen.getByText("1 serving")).toBeInTheDocument();
+    expect(fewer).toBeDisabled();
+    expect(ingredientRows()[0]).toHaveTextContent("½ cup");
   });
 });
