@@ -1,7 +1,7 @@
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import type { VariantKey } from "../types/recipe";
-import { palette } from "../theme";
+import { kicker, palette } from "../theme";
 
 const LABELS: Record<VariantKey, string> = {
   base: "Classic",
@@ -25,20 +25,10 @@ export const VariantTabs = ({ variants, selected, onChange }: VariantTabsProps) 
     aria-label="Recipe variant"
     sx={{
       minHeight: 0,
-      "& .MuiTabs-indicator": { display: "none" },
-      "& .MuiTabs-flexContainer": { gap: 0.75 },
-      "& .MuiTab-root": {
-        minHeight: 0,
-        minWidth: 0,
-        px: 2,
-        py: 0.9,
-        borderRadius: 999,
-        border: `1px solid ${palette.line}`,
-        color: "text.secondary",
-        fontWeight: 500,
-        textTransform: "none",
-        "&.Mui-selected": { bgcolor: palette.ink, borderColor: palette.ink, color: palette.paper },
-      },
+      "& .MuiTabs-indicator": { height: 3, bgcolor: palette.red },
+      "& .MuiTabs-flexContainer": { gap: 3 },
+      "& .MuiTab-root": { ...kicker, fontSize: "0.8rem", minHeight: 0, minWidth: 0, px: 0, py: 1.25, color: palette.muted },
+      "& .Mui-selected": { color: `${palette.ink} !important` },
     }}
   >
     {variants.map((key) => (

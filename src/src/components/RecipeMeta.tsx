@@ -1,37 +1,35 @@
-import type { ReactNode } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
-import SignalCellularAltIcon from "@mui/icons-material/SignalCellularAlt";
 import type { Recipe } from "../types/recipe";
+import { kicker, palette } from "../theme";
 
 interface RecipeMetaProps {
   recipe: Recipe;
 }
 
-const Fact = ({ icon, label }: { icon: ReactNode; label: string }) => (
-  <Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.75, color: "text.secondary" }}>
-    {icon}
-    <Typography variant="body2" component="span" fontWeight={500}>
-      {label}
-    </Typography>
-  </Box>
-);
-
 export const RecipeMeta = ({ recipe }: RecipeMetaProps) => (
   <Box>
-    <Typography variant="overline" color="primary">
+    <Typography component="p" sx={{ ...kicker, color: palette.red }}>
       Tonight&rsquo;s recipe
     </Typography>
-    <Typography variant="h2" component="h2" sx={{ mt: 0.5, mb: 1.5 }}>
+    <Typography variant="h2" component="h2" sx={{ mt: 1, mb: 2 }}>
       {recipe.name}
     </Typography>
-    <Typography variant="body1" color="text.secondary" sx={{ maxWidth: 560 }}>
-      {recipe.description}
-    </Typography>
-    <Box sx={{ display: "flex", gap: 2.5, mt: 2 }}>
-      <Fact icon={<AccessTimeIcon fontSize="small" />} label={`${recipe.cookTimeMinutes} min`} />
-      <Fact icon={<SignalCellularAltIcon fontSize="small" />} label={recipe.difficulty} />
+    <Typography sx={{ fontSize: "1.15rem", lineHeight: 1.55, color: "text.secondary", maxWidth: 580 }}>{recipe.description}</Typography>
+    <Box component="dl" sx={{ display: "flex", gap: 4, m: 0, mt: 3 }}>
+      {[
+        ["Time", `${recipe.cookTimeMinutes} min`],
+        ["Level", recipe.difficulty],
+      ].map(([term, value]) => (
+        <Box key={term}>
+          <Typography component="dt" sx={{ ...kicker, color: palette.muted }}>
+            {term}
+          </Typography>
+          <Typography component="dd" sx={{ m: 0, fontWeight: 600 }}>
+            {value}
+          </Typography>
+        </Box>
+      ))}
     </Box>
   </Box>
 );

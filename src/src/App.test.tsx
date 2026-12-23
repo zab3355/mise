@@ -86,7 +86,11 @@ describe("App", () => {
   });
 
   it("shows the server's error message", async () => {
-    fetchMock.mockImplementationOnce(async () => new Response(JSON.stringify({ error: "That doesn't look like a dish." }), { status: 422 }));
+    fetchMock.mockImplementation(async (url: string) =>
+      url.endsWith("/api/image")
+        ? json({ url: null })
+        : new Response(JSON.stringify({ error: "That doesn't look like a dish." }), { status: 422 }),
+    );
     render(<App />);
     await userEvent.type(screen.getByRole("textbox"), "a poem{Enter}");
 

@@ -1,15 +1,19 @@
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import { Wordmark } from "./Wordmark";
+import { palette } from "../theme";
+import { Logo } from "./Logo";
 
 interface HeaderProps {
   onAbout: () => void;
 }
 
 export const Header = ({ onAbout }: HeaderProps) => (
-  <Box component="header" sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", py: { xs: 2.5, md: 3.5 } }}>
-    <Wordmark size={34} />
-    <Button color="inherit" onClick={onAbout} sx={{ color: "text.secondary", fontWeight: 500 }}>
+  <Box
+    component="header"
+    sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", py: { xs: 2, md: 2.5 }, borderBottom: `4px solid ${palette.ink}` }}
+  >
+    <Logo size={30} />
+    <Button color="inherit" onClick={onAbout} sx={{ px: 1 }}>
       About
     </Button>
   </Box>

@@ -2,8 +2,6 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import CircularProgress from "@mui/material/CircularProgress";
 import InputBase from "@mui/material/InputBase";
-import SearchIcon from "@mui/icons-material/Search";
-import { alpha } from "@mui/material/styles";
 import { palette } from "../theme";
 
 interface SearchBarProps {
@@ -23,35 +21,27 @@ export const SearchBar = ({ value, onChange, onSubmit, loading }: SearchBarProps
     }}
     sx={{
       display: "flex",
-      alignItems: "center",
-      gap: 1,
-      p: 0.75,
-      pl: 2.5,
-      bgcolor: palette.card,
-      border: `1px solid ${palette.line}`,
-      borderRadius: 999,
-      boxShadow: `0 1px 0 ${alpha(palette.ink, 0.04)}, 0 18px 40px -24px ${alpha(palette.ink, 0.35)}`,
-      transition: "border-color .2s, box-shadow .2s",
-      "&:focus-within": {
-        borderColor: alpha(palette.terracotta, 0.6),
-        boxShadow: `0 0 0 4px ${alpha(palette.terracotta, 0.12)}, 0 18px 40px -24px ${alpha(palette.ink, 0.35)}`,
-      },
+      alignItems: "stretch",
+      border: `2px solid ${palette.ink}`,
+      borderRadius: 1,
+      bgcolor: palette.paper,
+      "&:focus-within": { boxShadow: `4px 4px 0 ${palette.red}` },
+      transition: "box-shadow .15s",
     }}
   >
-    <SearchIcon sx={{ color: palette.muted }} aria-hidden />
     <InputBase
       fullWidth
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      placeholder="Shakshuka, miso salmon, a rainy-day soup…"
+      placeholder="Name a dish: shakshuka, miso salmon, ramen…"
       inputProps={{ "aria-label": "What do you want to cook?", maxLength: 100 }}
-      sx={{ fontSize: { xs: "1rem", sm: "1.1rem" }, py: 0.75 }}
+      sx={{ px: 2, py: 1.25, fontSize: { xs: "1rem", sm: "1.1rem" } }}
     />
     <Button
       type="submit"
       variant="contained"
       disabled={!value.trim() || loading}
-      sx={{ minWidth: { xs: 84, sm: 112 }, height: 46, flexShrink: 0 }}
+      sx={{ borderRadius: 0, minWidth: { xs: 88, sm: 120 }, "&.Mui-disabled": { bgcolor: palette.surface } }}
     >
       {loading ? <CircularProgress size={20} color="inherit" aria-label="Cooking" /> : "Cook"}
     </Button>

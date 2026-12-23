@@ -1,57 +1,69 @@
-import { alpha, createTheme } from "@mui/material/styles";
+import { createTheme } from "@mui/material/styles";
 
 export const palette = {
-  paper: "#f6f0e5",
-  paperDeep: "#ece2d0",
-  card: "#fffcf6",
-  ink: "#1f1b16",
-  inkSoft: "#5c5247",
-  muted: "#8a7f72",
-  line: "rgba(31, 27, 22, 0.12)",
-  terracotta: "#c8553d",
-  terracottaDark: "#a8432e",
-  sage: "#6f7f5d",
+  paper: "#ffffff",
+  surface: "#f1f0ec",
+  ink: "#111111",
+  inkSoft: "#4a4a4a",
+  muted: "#8a8a8a",
+  line: "rgba(17, 17, 17, 0.12)",
+  red: "#e3262f",
 } as const;
 
-export const serif = "'Instrument Serif', Georgia, 'Times New Roman', serif";
+export const display = "'Archivo Variable', 'Arial Narrow', sans-serif";
 const sans = "'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif";
+
+export const condensed = {
+  fontFamily: display,
+  fontStretch: "64%",
+  fontWeight: 860,
+  textTransform: "uppercase",
+  letterSpacing: "-0.01em",
+} as const;
+
+export const kicker = {
+  fontFamily: display,
+  fontStretch: "100%",
+  fontWeight: 700,
+  fontSize: "0.75rem",
+  letterSpacing: "0.18em",
+  textTransform: "uppercase",
+} as const;
 
 export const theme = createTheme({
   palette: {
     mode: "light",
-    primary: { main: palette.terracotta, dark: palette.terracottaDark, contrastText: "#fff" },
-    secondary: { main: palette.sage },
-    background: { default: palette.paper, paper: palette.card },
+    primary: { main: palette.ink, contrastText: "#fff" },
+    secondary: { main: palette.red, contrastText: "#fff" },
+    background: { default: palette.paper, paper: palette.paper },
     text: { primary: palette.ink, secondary: palette.inkSoft },
     divider: palette.line,
   },
   typography: {
     fontFamily: sans,
-    h1: { fontFamily: serif, fontWeight: 400, fontSize: "clamp(2.75rem, 6vw, 4.75rem)", lineHeight: 1.02, letterSpacing: "-0.02em" },
-    h2: { fontFamily: serif, fontWeight: 400, fontSize: "clamp(2.25rem, 4.5vw, 3.5rem)", lineHeight: 1.05, letterSpacing: "-0.015em" },
-    h3: { fontFamily: serif, fontWeight: 400, fontSize: "1.9rem", lineHeight: 1.15 },
+    h1: { ...condensed, fontSize: "clamp(3.2rem, 9vw, 7.5rem)", lineHeight: 0.9 },
+    h2: { ...condensed, fontSize: "clamp(2.6rem, 6vw, 4.75rem)", lineHeight: 0.92 },
+    h3: { ...condensed, fontSize: "1.9rem", lineHeight: 1 },
     body1: { fontSize: "1rem", lineHeight: 1.65 },
     body2: { fontSize: "0.9rem", lineHeight: 1.6 },
-    overline: { fontWeight: 600, fontSize: "0.72rem", letterSpacing: "0.16em", lineHeight: 1.6 },
-    button: { textTransform: "none", fontWeight: 600 },
+    overline: { ...kicker, lineHeight: 1.6 },
+    button: { ...kicker, fontSize: "0.85rem" },
   },
-  shape: { borderRadius: 14 },
+  shape: { borderRadius: 4 },
   components: {
     MuiCssBaseline: {
       styleOverrides: {
         body: { backgroundColor: palette.paper },
-        "::selection": { background: alpha(palette.terracotta, 0.2) },
+        "::selection": { background: palette.red, color: "#fff" },
       },
     },
     MuiButton: {
       defaultProps: { disableElevation: true },
-      styleOverrides: { root: { borderRadius: 999, paddingInline: 22 } },
-    },
-    MuiChip: {
       styleOverrides: {
-        root: { borderRadius: 999, fontWeight: 500 },
-        outlined: { borderColor: palette.line, backgroundColor: alpha(palette.card, 0.7) },
+        root: { borderRadius: 4, paddingInline: 24 },
+        containedPrimary: { "&:hover": { backgroundColor: palette.red } },
       },
     },
+    MuiLink: { styleOverrides: { root: { color: palette.ink, fontWeight: 600, textDecorationColor: palette.red } } },
   },
 });
