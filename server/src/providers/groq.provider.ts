@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { Recipe, RecipeRequest, RecipeSchema } from "../recipe.schema";
 import { stripJsonFence, extractJsonBlock, normalizeNullsToUndefined } from "../util/json";
+import { UserFacingError } from "../errors";
 import { RecipeProvider } from "./types";
 
 const MODEL = process.env.GROQ_MODEL || "llama-3.1-8b-instant";
@@ -89,11 +90,11 @@ If the request is NOT food/recipe-related, set isRecipe=false and explain in rea
 
     const reason = combined.reason?.trim() ? combined.reason.trim() : "No reason provided.";
     if (!combined.isRecipe) {
-      throw new Error(`Only food or recipe requests are supported. ${reason}`);
+      throw new UserFacingError(`Only food or recipe requests are supported. ${reason}`);
     }
 
     if (!combined.recipe || typeof combined.recipe !== "object") {
-      throw new Error("Recipe generation failed. Try a different prompt.");
+      throw new UserFacingError("Recipe generation failed. Try a different prompt.");
     }
     const cleanedRecipe: any = { ...combined.recipe };
     if ('servingsSupported' in cleanedRecipe) {
